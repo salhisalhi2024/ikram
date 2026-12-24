@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SMART HOME</title>
+  <meta name="description" content="SMART HOME – Intelligent Home Automation. تحكم في منزلك الذكي من أي مكان.">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="color-scheme" content="dark">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Smart Home">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="icons/icon.svg" alt="" width="40" height="40">
+        <div>
+          <strong>SMART HOME</strong>
+          <small id="brand-tagline">Intelligent Home Automation</small>
+        </div>
+      </div>
+      <nav class="side-nav" id="side-nav" aria-label="Main"></nav>
+      <div class="side-foot" id="side-foot"></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar" id="topbar"></header>
+      <section id="view" class="view" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" id="bottom-nav" aria-label="Main"></nav>
+  <button class="fab" id="fab" data-action="voice" aria-label="Voice control"></button>
+
+  <div id="sheet-root"></div>
+  <div id="modal-root"></div>
+  <div id="overlay-root"></div>
+  <div class="toasts" id="toasts" role="status"></div>
+
+  <noscript>
+    <p style="padding:24px;color:#fff">يرجى تفعيل JavaScript لتشغيل SMART HOME.</p>
+  </noscript>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
