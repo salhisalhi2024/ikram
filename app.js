@@ -82,6 +82,7 @@ const I18N = {
     automations: 'الأتمتة والجداول', auto_desc: 'قواعد تعمل تلقائياً في الوقت المحدد.', add_rule: 'قاعدة جديدة', rule_name: 'اسم القاعدة', time: 'الوقت', action: 'الإجراء', days: 'الأيام',
     save: 'حفظ', cancel: 'إلغاء', delete: 'حذف', run_now: 'تشغيل الآن', every_day: 'كل يوم',
     act_lights_on: 'تشغيل كل الأضواء', act_lights_off: 'إطفاء كل الأضواء', act_sec_away: 'تفعيل الحماية الكاملة', act_sec_off: 'تعطيل الحماية',
+    theme: 'المظهر', theme_light: 'فاتح', theme_dark: 'داكن', theme_auto: 'تلقائي',
     language: 'اللغة', accent: 'لون الواجهة', install_app: 'تثبيت التطبيق', installed: 'تم تثبيت التطبيق ✓', install_desc: 'ثبّت SMART HOME على هاتفك واستعمله كتطبيق عادي، حتى بدون إنترنت.',
     connection: 'الاتصال بالمنزل', demo_mode: 'وضع تجريبي (محاكاة)', demo_desc: 'الأجهزة محاكاة حالياً. لاحقاً: ربط Home Assistant + ESP32.',
     manage_rooms: 'إدارة الغرف', add_room: 'إضافة غرفة', room_name: 'اسم الغرفة', room_icon: 'الأيقونة', rename: 'تعديل',
@@ -116,6 +117,7 @@ const I18N = {
     automations: 'Automations & schedules', auto_desc: 'Rules that run automatically at a set time.', add_rule: 'New rule', rule_name: 'Rule name', time: 'Time', action: 'Action', days: 'Days',
     save: 'Save', cancel: 'Cancel', delete: 'Delete', run_now: 'Run now', every_day: 'Every day',
     act_lights_on: 'Turn all lights on', act_lights_off: 'Turn all lights off', act_sec_away: 'Arm (away)', act_sec_off: 'Disarm',
+    theme: 'Theme', theme_light: 'Light', theme_dark: 'Dark', theme_auto: 'Auto',
     language: 'Language', accent: 'Accent color', install_app: 'Install app', installed: 'App installed ✓', install_desc: 'Install SMART HOME on your phone and use it like a native app, even offline.',
     connection: 'Home connection', demo_mode: 'Demo mode (simulated)', demo_desc: 'Devices are simulated. Next: Home Assistant + ESP32.',
     manage_rooms: 'Manage rooms', add_room: 'Add room', room_name: 'Room name', room_icon: 'Icon', rename: 'Edit',
@@ -136,7 +138,7 @@ const I18N = {
 const L = (ar, en) => ({ ar, en });
 const dev = (id, type, name, extra = {}) => ({ id, type, name, on: false, ...extra });
 const DEFAULTS = {
-  v: 1, lang: 'ar', accent: '#38bdf8', onboarded: false, haptics: true, notify: false, price: 1.2, lastScene: null,
+  v: 1, lang: 'ar', theme: 'light', accent: '#38bdf8', onboarded: false, haptics: true, notify: false, price: 1.2, lastScene: null,
   rooms: [
     { id: 'living', icon: 'sofa', name: L('الصالون', 'Living Room'), aliases: ['صالون', 'صاله', 'living', 'salon', 'lounge'], temp: 23.4, hum: 46, devices: [
       dev('living-l1', 'light', L('الضوء الرئيسي', 'Main light'), { level: 80, watts: 18 }),
@@ -215,7 +217,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const roomById = (id) => S.rooms.find((r) => r.id === id);
 const findDevice = (id) => { for (const r of S.rooms) { const d = r.devices.find((x) => x.id === id); if (d) return [d, r]; } return []; };
 const uid = (p) => p + '-' + Math.random().toString(36).slice(2, 8);
-const haptic = (p = 12) => { if (S.haptics && navigator.vibrate) navigator.vibrate(p); };
+const haptic = (p = 12) => { if (S.haptics && navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(p); };
 
 /* ---------------- Backend adapter ----------------
    Every device change goes through Backend.send(). In demo mode it
@@ -395,6 +397,7 @@ function render() {
   document.documentElement.lang = S.lang;
   document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.style.setProperty('--accent', S.accent);
+  applyTheme();
   $('#brand-tagline').textContent = t('tagline');
   const navHtml = NAV.map(([v, ic, k]) => `<button class="nav-item ${ui.view === v ? 'active' : ''}" data-action="nav" data-view="${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${icon(ic)}<span>${t(k)}</span></button>`).join('');
   $('#side-nav').innerHTML = navHtml;
@@ -409,6 +412,15 @@ function render() {
   renderOverlays();
 }
 
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const resolvedTheme = () => { const th = S.theme || 'light'; return th === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : th; };
+function applyTheme() {
+  const th = resolvedTheme();
+  document.documentElement.dataset.theme = th;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', th === 'light' ? '#f3f6fb' : '#0b1220');
+}
+darkMQ.addEventListener?.('change', () => { if (S.theme === 'auto') applyTheme(); });
+
 function renderTopbar() {
   const h = new Date().getHours();
   const g = h < 5 ? 'good_night' : h < 12 ? 'good_morning' : h < 18 ? 'good_afternoon' : 'good_evening';
@@ -422,6 +434,7 @@ function renderTopbar() {
     </div>
     <div class="tb-actions">
       ${canInstall() ? `<button class="chip chip-accent" data-action="install">${icon('download')}<span>${t('install_app')}</span></button>` : ''}
+      <button class="chip" data-action="theme-toggle" aria-label="${t('theme')}">${icon(resolvedTheme() === 'light' ? 'moon' : 'sun')}</button>
       <span class="chip">${icon('thermo')} ${avg}°</span>
       <button class="chip sec-${m}" data-action="nav" data-view="security">${icon(m === 'off' ? 'unlock' : 'lock')}<span>${t('sec_' + m)}</span></button>
     </div>`;
@@ -627,6 +640,8 @@ function viewSettings() {
         <h2 class="section-title" style="margin-top:0">${icon('gear')} ${t('preferences')}</h2>
         <div class="set-row"><div class="grow"><strong>${t('language')}</strong></div>
           <div class="lang-switch"><button class="${S.lang === 'ar' ? 'active' : ''}" data-action="lang" data-id="ar">العربية</button><button class="${S.lang === 'en' ? 'active' : ''}" data-action="lang" data-id="en">English</button></div></div>
+        <div class="set-row"><div class="grow"><strong>${t('theme')}</strong></div>
+          <div class="lang-switch">${['light', 'dark', 'auto'].map((k) => `<button class="${(S.theme || 'light') === k ? 'active' : ''}" data-action="theme" data-id="${k}">${t('theme_' + k)}</button>`).join('')}</div></div>
         <div class="set-row"><div class="grow"><strong>${t('accent')}</strong></div>
           <div class="swatches">${ACCENTS.map((c) => `<button class="swatch ${S.accent === c ? 'active' : ''}" style="background:${c}" data-action="accent" data-id="${c}" aria-label="${c}"></button>`).join('')}</div></div>
         <div class="set-row"><div class="grow"><strong>${t('haptics')}</strong></div><label class="switch"><input type="checkbox" data-action="haptics" ${S.haptics ? 'checked' : ''}><span></span></label></div>
@@ -887,6 +902,8 @@ document.addEventListener('click', (e) => {
     case 'del-room': { const r = roomById(id); if (confirm(t('delete_room_confirm', nm(r.name)))) { S.rooms = S.rooms.filter((x) => x.id !== id); save(); render(); } break; }
     case 'lang': S.lang = id; save(); render(); break;
     case 'accent': S.accent = id; save(); render(); break;
+    case 'theme': S.theme = id; save(); render(); break;
+    case 'theme-toggle': S.theme = resolvedTheme() === 'light' ? 'dark' : 'light'; haptic(8); save(); render(); break;
     case 'install': doInstall(); break;
     case 'welcome-done': S.onboarded = true; save(); renderOverlays(); break;
     case 'voice': startVoice(); break;
